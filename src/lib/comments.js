@@ -35,26 +35,18 @@ export const readerAuth = cloudEnabled
     })
   : null;
 
-const writerSessionAuth = cloudEnabled
-  ? new AuthClient({
-      url: `${SUPABASE_URL}/auth/v1`,
-      headers: { apikey: SUPABASE_KEY },
-      storageKey: 'pnt-writer-auth',
-      storage: persistentStorage,
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: false,
-    })
-  : null;
-
-// Prefer an active reader session; fall back to an active writer session so the author can
-// comment and moderate articles using their existing /write login.
+// Prefer an active reader session; if none exists and the author already has a saved /write
+// session in localStorage, dynamically reuse the single shared `auth` instance from ../writer/cloud
+// (never create a second AuthClient on 'pnt-writer-auth', which causes refresh-token collisions).
 export async function getActiveCommentSession() {
   if (!cloudEnabled) return null;
   const { data: r } = await readerAuth.getSession();
   if (r?.session) return { session: r.session, source: 'reader' };
-  const { data: w } = await writerSessionAuth.getSession();
-  if (w?.session) return { session: w.session, source: 'writer' };
+  if (persistentStorage.getItem('pnt-writer-auth')) {
+    const { auth } = await import('../writer/cloud');
+    const { data: w } = await auth.getSession();
+    if (w?.session) return { session: w.session, source: 'writer' };
+  }
   return null;
 }
 
