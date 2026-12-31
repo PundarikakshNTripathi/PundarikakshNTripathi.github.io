@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import process from 'node:process'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -90,10 +90,8 @@ ${items.join('\n')}
 const postPages = () => ({
   name: 'post-pages',
   apply: 'build',
-  generateBundle(_options, bundle) {
-    const entry = bundle['index.html']
-    if (!entry || entry.type !== 'asset') return
-    const template = String(entry.source)
+  closeBundle() {
+    const template = readFileSync('dist/index.html', 'utf8')
     const posts = JSON.parse(readFileSync('src/data/posts.json', 'utf8'))
       .filter((p) => p.title && p.html && /^[a-z0-9-]+$/.test(p.slug || ''))
     for (const p of posts) {
@@ -113,7 +111,8 @@ const postPages = () => ({
         .replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${xml(p.title)}" />`)
         .replace(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${xml(desc)}" />`)
         .replace(/<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${xml(img)}" />`)
-      this.emitFile({ type: 'asset', fileName: `blog/${p.slug}/index.html`, source: html })
+      mkdirSync(`dist/blog/${p.slug}`, { recursive: true })
+      writeFileSync(`dist/blog/${p.slug}/index.html`, html)
     }
   },
 })
