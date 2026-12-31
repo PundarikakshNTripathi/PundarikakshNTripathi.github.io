@@ -72,29 +72,36 @@ export default function Comments({ postSlug }) {
     }
   }, []);
 
-  const loadList = useCallback(async () => {
-    if (!cloudEnabled || !postSlug) return;
-    setLoading(true);
-    setLoadError('');
-    try {
-      const rows = await fetchComments(postSlug);
-      setComments(rows);
-    } catch (err) {
-      setLoadError(err.message || 'Could not load comments.');
-    } finally {
-      setLoading(false);
-    }
-  }, [postSlug]);
-
   useEffect(() => {
-    if (!cloudEnabled) return undefined;
-    loadList();
-    syncAuth();
-    const { data: sub } = readerAuth.onAuthStateChange(() => {
-      syncAuth();
+    if (!cloudEnabled || !postSlug) return undefined;
+    let cancelled = false;
+    fetchComments(postSlug)
+      .then((rows) => {
+        if (!cancelled) {
+          setComments(rows);
+          setLoadError('');
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(err.message || 'Could not load comments.');
+          setLoading(false);
+        }
+      });
+    Promise.resolve().then(() => {
+      if (!cancelled) void syncAuth();
     });
-    return () => sub?.subscription?.unsubscribe();
-  }, [loadList, syncAuth]);
+    const { data: sub } = readerAuth.onAuthStateChange(() => {
+      Promise.resolve().then(() => {
+      if (!cancelled) void syncAuth();
+    });
+    });
+    return () => {
+      cancelled = true;
+      sub?.subscription?.unsubscribe();
+    };
+  }, [postSlug, syncAuth]);
 
   if (!cloudEnabled || !postSlug) return null;
 
