@@ -61,34 +61,8 @@ export function ArticleView({ post, preview = false }) {
   }, [toc]);
 
   return (
-    <div className="article-scope mx-auto grid max-w-6xl gap-x-16 px-5 pb-24 pt-10 sm:px-8 lg:grid-cols-[minmax(0,42rem)_13rem]">
-      <article className="min-w-0">
-        {!preview && (
-          <Link to="/#writing" className="link meta">
-            All writing
-          </Link>
-        )}
-        {post.tags?.length > 0 && <p className="meta mt-8 text-accent">{post.tags.join(', ')}</p>}
-        <h1 className={`display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] ${post.tags?.length ? 'mt-2' : 'mt-8'}`}>
-          {post.title || 'Untitled'}
-        </h1>
-        {post.subtitle && (
-          <p className="mt-4 font-serif text-[1.375rem] italic leading-snug text-text-secondary">{post.subtitle}</p>
-        )}
-        <p className="meta mt-6 border-b border-border pb-6">
-          {person.name}. {formatDate(post.date)}. {readingMinutes(post.html)} min read.
-        </p>
-        {post.cover?.src && (
-          <figure className="mt-10">
-            <img src={post.cover.src} alt={post.cover.alt || ''} className="w-full rounded-[3px] border border-border" />
-            {post.cover.caption && <figcaption className="meta mt-2">{post.cover.caption}</figcaption>}
-          </figure>
-        )}
-        <ArticleBody html={post.html} onToc={onToc} className="mt-10" />
-        {!preview && <ShareRow post={post} />}
-      </article>
-
-      {toc.length > 1 && (
+    <div className="article-scope mx-auto grid max-w-6xl gap-x-16 px-5 pb-24 pt-10 sm:px-8 lg:grid-cols-[13rem_minmax(0,42rem)]">
+      {toc.length > 1 ? (
         <nav aria-label="On this page" className="hidden lg:block">
           <div className="sticky top-24 pt-40">
             <p className="subhead mb-3 text-[1rem]">On this page</p>
@@ -115,7 +89,35 @@ export function ArticleView({ post, preview = false }) {
             </div>
           </div>
         </nav>
+      ) : (
+        <div className="hidden lg:block" aria-hidden="true" />
       )}
+
+      <article className="min-w-0">
+        {!preview && (
+          <Link to="/#writing" className="link meta">
+            All writing
+          </Link>
+        )}
+        {post.tags?.length > 0 && <p className="meta mt-8 text-accent">{post.tags.join(', ')}</p>}
+        <h1 className={`display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] ${post.tags?.length ? 'mt-2' : 'mt-8'}`}>
+          {post.title || 'Untitled'}
+        </h1>
+        {post.subtitle && (
+          <p className="mt-4 font-serif text-[1.375rem] italic leading-snug text-text-secondary">{post.subtitle}</p>
+        )}
+        <p className="meta mt-6 border-b border-border pb-6">
+          {person.name}. {formatDate(post.date)}. {readingMinutes(post.html)} min read.
+        </p>
+        {post.cover?.src && (
+          <figure className="mt-10">
+            <img src={post.cover.src} alt={post.cover.alt || ''} className="w-full rounded-[3px] border border-border" />
+            {post.cover.caption && <figcaption className="meta mt-2">{post.cover.caption}</figcaption>}
+          </figure>
+        )}
+        <ArticleBody html={post.html} onToc={onToc} className="mt-10" />
+        {!preview && <ShareRow post={post} />}
+      </article>
     </div>
   );
 }

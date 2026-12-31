@@ -7,20 +7,31 @@ import { slugify } from '../lib/posts';
 // The writer's connection to Supabase. Loaded only on /write, never by readers.
 //
 // Security notes:
-// - The session lives only in memory. github.io is shared with other Pages projects, and anything in
-//   localStorage or sessionStorage there is readable by them; memory isn't. The cost is signing in again
-//   after a reload (drafts are already saved).
-// - Writes need a user listed in blog_admins who has passed TOTP two-factor (aal2); the database
-//   enforces that (supabase/schema.sql), this file only drives the flow.
+// - The session is stored in window.localStorage so writer login persists across reloads and device
+//   restarts (falling back to in-memory storage if storage is blocked).
+// - Writes still require a user listed in blog_admins who has passed TOTP two-factor (aal2); the
+//   database enforces that independently (supabase/schema.sql).
+
+const persistentStorage = (() => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const k = '__pnt_storage_test__';
+      window.localStorage.setItem(k, '1');
+      window.localStorage.removeItem(k);
+      return window.localStorage;
+    }
+  } catch {
+    // Private browsing or blocked storage; fall back to in-memory Map.
+  }
+  const mem = new Map();
+  return { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v), removeItem: (k) => void mem.delete(k) };
+})();
 
 export const auth = new AuthClient({
   url: `${SUPABASE_URL}/auth/v1`,
   headers: { apikey: SUPABASE_KEY },
   storageKey: 'pnt-writer-auth',
-  storage: (() => {
-    const mem = new Map();
-    return { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v), removeItem: (k) => void mem.delete(k) };
-  })(),
+  storage: persistentStorage,
   persistSession: true,
   autoRefreshToken: true,
   detectSessionInUrl: false,
