@@ -207,7 +207,7 @@ export default function Comments({ postSlug }) {
         {loading && <p className="meta">Loading discussion…</p>}
         {loadError && <p className="meta text-red-400">{loadError}</p>}
         {!loading && !loadError && comments.length === 0 && (
-          <p className="meta text-text-secondary">No comments yet. Start the thread below.</p>
+          <p className="meta text-text-secondary">No comments yet.</p>
         )}
         {comments.map((c) => {
           const isOwn = user?.id === c.user_id;
@@ -283,8 +283,8 @@ export default function Comments({ postSlug }) {
         })}
       </div>
 
-      {/* Composer or lightweight reader email sign-in */}
-      <div className="mt-8 border-t border-border pt-6">
+      {/* Composer or prominent reader sign-in panel */}
+      <div className="mt-8 rounded-[4px] border border-border bg-surface p-5 sm:p-6">
         {user ? (
           <form onSubmit={handlePost} className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -304,7 +304,7 @@ export default function Comments({ postSlug }) {
               placeholder="Your display name"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full max-w-xs rounded-[3px] border border-border bg-transparent px-3 py-1.5 text-sm text-text-primary focus:border-accent focus:outline-none"
+              className="w-full max-w-xs rounded-[3px] border border-[var(--field)] bg-bg-primary px-3 py-1.5 text-sm text-text-primary focus:border-accent focus:outline-none"
             />
             <div>
               <label htmlFor="comment-body" className="sr-only">
@@ -315,26 +315,29 @@ export default function Comments({ postSlug }) {
                 rows={4}
                 required
                 maxLength={4000}
-                placeholder="Add a thought, correction, or question…"
+                placeholder="Write a comment, correction, or question…"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                className="w-full rounded-[3px] border border-border bg-transparent px-3 py-2 font-serif text-base text-text-primary focus:border-accent focus:outline-none"
+                className="w-full rounded-[3px] border border-[var(--field)] bg-bg-primary px-3 py-2 font-serif text-base text-text-primary focus:border-accent focus:outline-none"
               />
             </div>
             {submitError && <p className="meta text-red-400">{submitError}</p>}
             <button
               type="submit"
               disabled={submitting || !body.trim() || !displayName.trim()}
-              className="meta cursor-pointer rounded-[3px] border border-accent px-4 py-2 text-text-primary transition-colors hover:bg-accent/10 disabled:opacity-50"
+              className="cursor-pointer rounded-[3px] bg-accent px-4 py-2 text-sm font-medium text-bg-primary transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {submitting ? 'Posting…' : 'Post comment'}
             </button>
           </form>
         ) : (
           <div className="space-y-4">
-            <p className="font-serif text-[1.05rem] text-text-secondary">
-              Sign in with a one-click email link to join the discussion. Your display name stays saved across devices, and your email is never shown publicly.
-            </p>
+            <div>
+              <h3 className="font-serif text-xl text-text-primary">Sign in to leave a comment</h3>
+              <p className="mt-1 text-sm leading-relaxed text-text-secondary">
+                Enter your email for a one-click sign-in link (no password). Works across all your devices, and your email is never shown publicly.
+              </p>
+            </div>
             <form onSubmit={handleSendLink} className="flex flex-wrap items-center gap-3">
               <label htmlFor="reader-email" className="sr-only">
                 Email address
@@ -346,12 +349,12 @@ export default function Comments({ postSlug }) {
                 placeholder="you@domain.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="min-w-[14rem] flex-1 rounded-[3px] border border-border bg-transparent px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
+                className="min-w-[14rem] flex-1 rounded-[3px] border border-[var(--field)] bg-bg-primary px-3 py-2 text-sm text-text-primary focus:border-accent focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={authBusy || !email.trim()}
-                className="meta cursor-pointer rounded-[3px] border border-accent px-4 py-2 text-text-primary transition-colors hover:bg-accent/10 disabled:opacity-50"
+                className="cursor-pointer rounded-[3px] bg-accent px-4 py-2 text-sm font-medium text-bg-primary transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {authBusy ? 'Sending…' : otpSentTo ? 'Resend link' : 'Email sign-in link'}
               </button>
@@ -368,12 +371,12 @@ export default function Comments({ postSlug }) {
                   placeholder="Or paste 6-digit code"
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value)}
-                  className="w-48 rounded-[3px] border border-border bg-transparent px-3 py-1.5 text-sm text-text-primary focus:border-accent focus:outline-none"
+                  className="w-48 rounded-[3px] border border-[var(--field)] bg-bg-primary px-3 py-1.5 text-sm text-text-primary focus:border-accent focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={authBusy || !otpCode.trim()}
-                  className="meta cursor-pointer rounded-[3px] border border-border px-3 py-1.5 text-text-primary hover:border-accent disabled:opacity-50"
+                  className="meta cursor-pointer rounded-[3px] border border-accent px-3 py-1.5 text-text-primary hover:bg-accent/10 disabled:opacity-50"
                 >
                   Verify code
                 </button>

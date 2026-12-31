@@ -19,31 +19,33 @@ const Writing = () => {
           </p>
         </div>
       ) : (
-        <ul className="max-w-[40rem] border-t border-border">
+        <ul className="max-w-[52rem] border-t border-border">
           {posts.map((post) => (
             <li key={post.id} className="border-b border-border">
-              <Link to={`/blog/${post.slug}`} className="group block py-6">
+              <Link to={`/blog/${post.slug}`} className="group flex flex-col gap-4 py-6 sm:flex-row sm:items-start sm:justify-between sm:gap-7">
+                <div className="order-2 min-w-0 flex-1 sm:order-1">
+                  <span className="meta block">
+                    {formatDate(post.date)}. {readingMinutes(post.html)} min read
+                    {post.tags?.length ? `. ${post.tags.join(', ')}` : ''}
+                  </span>
+                  <span className="mt-1.5 block font-serif text-[1.5rem] leading-snug text-text-primary group-hover:text-accent">
+                    {post.title || 'Untitled'}
+                  </span>
+                  {post.subtitle && (
+                    <span className="mt-1 block font-serif text-[1.0625rem] italic text-text-secondary">{post.subtitle}</span>
+                  )}
+                  <span className="mt-2 block text-[0.9375rem] leading-relaxed text-text-secondary">{excerpt(post)}</span>
+                </div>
                 {post.cover?.src && (
-                  <div className="mb-4 overflow-hidden rounded-[3px] border border-border">
+                  <div className="order-1 w-full shrink-0 overflow-hidden rounded-[3px] border border-border sm:order-2 sm:mt-1 sm:w-52 md:w-60">
                     <img
                       src={post.cover.src}
                       alt={post.cover.alt || ''}
                       loading="lazy"
-                      className="aspect-[16/9] w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+                      className="aspect-[16/9] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   </div>
                 )}
-                <span className="meta block">
-                  {formatDate(post.date)}. {readingMinutes(post.html)} min read
-                  {post.tags?.length ? `. ${post.tags.join(', ')}` : ''}
-                </span>
-                <span className="mt-1.5 block font-serif text-[1.5rem] leading-snug text-text-primary group-hover:text-accent">
-                  {post.title || 'Untitled'}
-                </span>
-                {post.subtitle && (
-                  <span className="mt-1 block font-serif text-[1.0625rem] italic text-text-secondary">{post.subtitle}</span>
-                )}
-                <span className="mt-2 block text-[0.9375rem] leading-relaxed text-text-secondary">{excerpt(post)}</span>
               </Link>
             </li>
           ))}

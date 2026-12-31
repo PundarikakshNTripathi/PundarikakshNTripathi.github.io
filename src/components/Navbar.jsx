@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { navItems, person } from '../data/content';
 import { getTheme, setTheme } from '../lib/theme';
@@ -10,13 +10,21 @@ import Logo from './Logo';
 /* global __WRITER__ */
 const WRITER = __WRITER__;
 
-// Whether the current visitor should see "Write" (a verified admin) or just "Sign in" (everyone else,
-// including a signed-in non-admin — there's nothing for them to do yet, but sign-in is the same door
-// a future comment section would use). Never blocks rendering; starts as 'anon' and upgrades quietly.
+// Only show "Write" in the navbar when the site owner already has a verified admin session saved in
+// localStorage. Public visitors never see a "Sign in" or admin link in the navigation (on a new
+// device, the author goes directly to /write or presses Alt+Shift+W).
+const hasSavedWriterSession = () => {
+  try {
+    return typeof window !== 'undefined' && !!window.localStorage?.getItem('pnt-writer-auth');
+  } catch {
+    return false;
+  }
+};
+
 const useWriterNav = () => {
   const [admin, setAdmin] = useState(false);
   useEffect(() => {
-    if (!WRITER) return undefined;
+    if (!WRITER || !hasSavedWriterSession()) return undefined;
     let cancelled = false;
     const check = async () => {
       const { authState, isBlogAdmin } = await import('../writer/cloud');
@@ -80,11 +88,24 @@ const ThemeToggle = ({ className = '' }) => {
 
 const Navbar = () => {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const onHome = pathname === '/';
   const active = useActiveSection(onHome);
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const isAdmin = useWriterNav();
+
+  useEffect(() => {
+    if (!WRITER) return undefined;
+    const onKeyDown = (e) => {
+      if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'w') {
+        e.preventDefault();
+        navigate('/write');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -136,11 +157,11 @@ const Navbar = () => {
               </li>
             ))}
           </ul>
-          {WRITER && (
+          {WRITER && isAdmin && (
             <>
               <span className="mx-2 h-5 w-px bg-border" aria-hidden="true" />
               <Link to="/write" className="rounded px-3 py-2 text-[0.9375rem] text-text-muted transition-colors hover:text-text-primary">
-                {isAdmin ? 'Write' : 'Sign in'}
+                Write
               </Link>
             </>
           )}
@@ -176,14 +197,14 @@ const Navbar = () => {
               </a>
             </li>
           ))}
-          {WRITER && (
+          {WRITER && isAdmin && (
             <li>
               <Link
                 to="/write"
                 onClick={() => setOpen(false)}
                 className="block border-b border-border py-3 font-serif text-xl text-text-primary last:border-0"
               >
-                {isAdmin ? 'Write' : 'Sign in'}
+                Write
               </Link>
             </li>
           )}
