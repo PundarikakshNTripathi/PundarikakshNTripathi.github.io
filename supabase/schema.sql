@@ -113,3 +113,58 @@ create policy "admins delete blog media" on storage.objects for delete to authen
 -- URL through the public bucket, but can't list them.
 create policy "admins read blog media" on storage.objects for select to authenticated
   using (bucket_id = 'blog-media' and (select public.is_blog_admin()));
+
+-- Comments & reader profiles -------------------------------------------------------------------------
+-- Reader profiles store only a chosen display name (syncs across devices; emails stay private in auth.users).
+create table if not exists public.comment_profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  display_name text not null check (length(trim(display_name)) between 1 and 60),
+  updated_at timestamptz not null default now()
+);
+drop trigger if exists comment_profiles_touch on public.comment_profiles;
+create trigger comment_profiles_touch before update on public.comment_profiles
+for each row execute function public.touch_updated_at();
+
+alter table public.comment_profiles enable row level security;
+revoke all on public.comment_profiles from anon, authenticated;
+
+drop policy if exists "public read comment profiles" on public.comment_profiles;
+drop policy if exists "users insert own comment profile" on public.comment_profiles;
+drop policy if exists "users update own comment profile" on public.comment_profiles;
+create policy "public read comment profiles" on public.comment_profiles for select to anon, authenticated using (true);
+create policy "users insert own comment profile" on public.comment_profiles for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "users update own comment profile" on public.comment_profiles for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+grant select on public.comment_profiles to anon, authenticated;
+grant insert, update on public.comment_profiles to authenticated;
+
+-- Comments require a verified Supabase Auth account (email magic link / OTP). Authors can edit/delete
+-- their own comments; blog_admins (aal2) can moderate/delete any comment.
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  post_slug text not null check (post_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(post_slug) <= 80),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  author_name text not null check (length(trim(author_name)) between 1 and 60),
+  body text not null check (length(trim(body)) between 1 and 4000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists comments_post_slug_created_at_idx on public.comments (post_slug, created_at asc);
+create index if not exists comments_user_id_idx on public.comments (user_id);
+
+drop trigger if exists comments_touch on public.comments;
+create trigger comments_touch before update on public.comments
+for each row execute function public.touch_updated_at();
+
+alter table public.comments enable row level security;
+revoke all on public.comments from anon, authenticated;
+
+drop policy if exists "public read comments" on public.comments;
+drop policy if exists "authenticated insert own comments" on public.comments;
+drop policy if exists "users update own comments" on public.comments;
+drop policy if exists "users or admins delete comments" on public.comments;
+create policy "public read comments" on public.comments for select to anon, authenticated using (true);
+create policy "authenticated insert own comments" on public.comments for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "users update own comments" on public.comments for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "users or admins delete comments" on public.comments for delete to authenticated using ((select auth.uid()) = user_id or (select public.is_blog_admin()));
+grant select on public.comments to anon, authenticated;
+grant insert, update, delete on public.comments to authenticated;

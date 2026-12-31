@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ArticleBody from './ArticleBody';
+import Comments from './Comments';
 import { formatDate, readingMinutes } from '../lib/posts';
 import { usePublishedPost } from '../lib/usePosts';
 import { person } from '../data/content';
@@ -117,6 +118,7 @@ export function ArticleView({ post, preview = false }) {
         )}
         <ArticleBody html={post.html} onToc={onToc} className="mt-10" />
         {!preview && <ShareRow post={post} />}
+        {!preview && <Comments postSlug={post.slug} />}
       </article>
     </div>
   );
