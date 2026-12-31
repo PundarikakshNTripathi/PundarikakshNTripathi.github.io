@@ -85,6 +85,39 @@ ${items.join('\n')}
   },
 })
 
+// Static per-post HTML shells (`dist/blog/<slug>/index.html`) with post-specific Open Graph & Twitter
+// cards so GitHub Pages returns HTTP 200 OK (not the 404.html SPA fallback) for LinkedIn, X, and HN.
+const postPages = () => ({
+  name: 'post-pages',
+  apply: 'build',
+  generateBundle(_options, bundle) {
+    const entry = bundle['index.html']
+    if (!entry || entry.type !== 'asset') return
+    const template = String(entry.source)
+    const posts = JSON.parse(readFileSync('src/data/posts.json', 'utf8'))
+      .filter((p) => p.title && p.html && /^[a-z0-9-]+$/.test(p.slug || ''))
+    for (const p of posts) {
+      const url = `${SITE}/blog/${p.slug}`
+      const title = `${p.title} | Pundarikaksh Narayan Tripathi`
+      const desc = p.description || p.subtitle || 'Notes on ML systems, low-bit inference, causal inference and interpretability.'
+      const img = p.cover?.src && /^https?:\/\//.test(p.cover.src) ? p.cover.src : `${SITE}/og-card.png`
+      const html = template
+        .replace(/<title>[^<]*<\/title>/, `<title>${xml(title)}</title>`)
+        .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${xml(desc)}" />`)
+        .replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${xml(url)}" />`)
+        .replace(/<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="article" />`)
+        .replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${xml(url)}" />`)
+        .replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${xml(p.title)}" />`)
+        .replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${xml(desc)}" />`)
+        .replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${xml(img)}" />`)
+        .replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${xml(p.title)}" />`)
+        .replace(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${xml(desc)}" />`)
+        .replace(/<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${xml(img)}" />`)
+      this.emitFile({ type: 'asset', fileName: `blog/${p.slug}/index.html`, source: html })
+    }
+  },
+})
+
 // A short content hash per résumé PDF. Links carry it as ?v=, so a replaced PDF gets a new URL and
 // browsers (and GitHub Pages' 10-minute cache) can't keep showing the old one.
 const resumeVersions = () =>
@@ -105,6 +138,6 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/',
     define: { __WRITER__: JSON.stringify(writerOn), __RESUME_VERSIONS__: JSON.stringify(resumeVersions()) },
-    plugins: [react(), tailwindcss(), csp(supabaseUrl), rss()],
+    plugins: [react(), tailwindcss(), csp(supabaseUrl), rss(), postPages()],
   }
 })
